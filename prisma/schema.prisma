@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  ADMIN
+  CLIENT
+  PARTICIPANT
+}
+
+enum VerificationCodeType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+model User {
+  id               String    @id @default(uuid())
+  email            String    @unique
+  password         String
+  fullName         String    @map("full_name")
+  role             UserRole  @default(PARTICIPANT)
+  isVerified       Boolean   @default(false) @map("is_verified")
+  birthCountry     String?   @map("birth_country")
+  residenceCountry String?   @map("residence_country")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  // Relaciones
+  participantProfile ParticipantProfile?
+  clientProfile      ClientProfile?
+  verificationCodes  VerificationCode[]
+  refreshTokens      RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique // Aquí se guarda el hash del token
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Control de seguridad
+  isRevoked Boolean  @default(false) @map("is_revoked")
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("refresh_tokens")
+}
+
+model VerificationCode {
+  id        String               @id @default(uuid())
+  code      String
+  userId    String               @map("user_id")
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      VerificationCodeType @default(EMAIL_VERIFICATION)
+  used      Boolean              @default(false)
+  expiresAt DateTime             @map("expires_at")
+  createdAt DateTime             @default(now()) @map("created_at")
+
+  @@index([userId, type, used])
+  @@map("verification_codes")
+}
+
+model ClientProfile {
+  id           String   @id @default(uuid())
+  userId       String   @unique @map("user_id")
+  user         User     @relation(fields: [userId], references: [id])
+  companyName  String   @map("company_name")
+  studies      Study[]
+
+  @@map("client_profiles")
+}
+
+model ParticipantProfile {
+  id              String   @id @default(uuid())
+  userId          String   @unique @map("user_id")
+  user            User     @relation(fields: [userId], references: [id])
+  nseScore        Int?     @map("nse_score")
+  pointsBalance   Int      @default(0) @map("points_balance")
+
+  @@map("participant_profiles")
+}
+
+model Study {
+  id              String        @id @default(uuid())
+  clientId        String        @map("client_id")
+  client          ClientProfile @relation(fields: [clientId], references: [id])
+  referralCode    String        @unique @map("referral_code")
+  targetQuota     Int           @map("target_quota")
+  configOverride  Json          @map("config_override") 
+
+  @@map("studies")
+}

@@ -1,5 +1,6 @@
+// Sincronizado con el enum UserRole de Prisma
 export enum ValidRoles {
-  admin = 'admin',
-  superUser = 'super-user',
-  user = 'user',
+  admin = 'ADMIN',
+  client = 'CLIENT',
+  participant = 'PARTICIPANT',
 }

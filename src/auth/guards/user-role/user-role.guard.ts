@@ -28,16 +28,15 @@ export class UserRoleGuard implements CanActivate {
     if (!validRoles) return true;
     if (validRoles.length === 0) return true;
 
-    if (!user) throw new BadRequestException('User not found');
+    if (!user) throw new BadRequestException('Usuario no encontrado');
 
-    for (const role of user.roles) {
-      if (validRoles.includes(role)) {
-        return true;
-      }
+    // user.role es un string (singular), no un array
+    if (validRoles.includes(user.role)) {
+      return true;
     }
 
     throw new ForbiddenException(
-      `User ${user.fullName} need a valid role: [${validRoles.join(', ')}]`,
+      `El usuario ${user.fullName} necesita uno de estos roles: [${validRoles.join(', ')}]`,
     );
   }
 }

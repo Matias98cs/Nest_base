@@ -3,72 +3,71 @@ import {
   Get,
   Post,
   Body,
-  UseGuards,
-  Headers,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
-import { CreateUserDto, LoginUserDto } from './dto';
-import { AuthGuard } from '@nestjs/passport';
-import type { IncomingHttpHeaders } from 'http';
-import { UserRoleGuard } from './guards/user-role/user-role.guard';
-import { RoleProtected } from './decorators/role-protected.decorator';
-import { ValidRoles } from './interfaces';
+import {
+  RegisterParticipantDto,
+  LoginUserDto,
+  VerifyOtpDto,
+  RefreshTokenDto,
+  ResendOtpDto,
+} from './dto';
 import { Auth } from './decorators/auth.decorator';
 import { GetUser } from './decorators/get-user.decorator';
-import { User } from './entities/auth.entity';
-import { RawHeaders } from './decorators/get-rawheaders.decorator';
+import type { User } from '@prisma/client';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-  @Post('register')
-  create(@Body() createUserDtop: CreateUserDto) {
-    return this.authService.create(createUserDtop);
+  @Post('register/participant')
+  @HttpCode(HttpStatus.CREATED)
+  registerParticipant(@Body() dto: RegisterParticipantDto) {
+    return this.authService.registerParticipant(dto);
+  }
+
+  @Post('verify-otp')
+  @HttpCode(HttpStatus.OK)
+  verifyOtp(@Body() dto: VerifyOtpDto) {
+    return this.authService.verifyOtp(dto);
+  }
+
+  @Post('resend-otp')
+  @HttpCode(HttpStatus.OK)
+  resendOtp(@Body() dto: ResendOtpDto) {
+    return this.authService.resendOtp(dto);
   }
 
   @Post('login')
-  login(@Body() loginUserDto: LoginUserDto) {
-    return this.authService.login(loginUserDto);
+  @HttpCode(HttpStatus.OK)
+  login(@Body() dto: LoginUserDto) {
+    return this.authService.login(dto);
   }
 
-  @Get('check-status')
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  refreshToken(@Body() dto: RefreshTokenDto) {
+    return this.authService.refreshToken(dto);
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  logout(@Body() dto: RefreshTokenDto) {
+    return this.authService.logout(dto.refreshToken);
+  }
+
+  @Post('logout-all')
+  @HttpCode(HttpStatus.OK)
+  @Auth()
+  logoutAll(@GetUser() user: User) {
+    return this.authService.logoutAll(user.id);
+  }
+
+  @Get('me')
   @Auth()
   checkAuthStatus(@GetUser() user: User) {
     return this.authService.checkAuthStatus(user);
-  }
-
-  @Get('private')
-  @UseGuards(AuthGuard())
-  testingPrivateRoute(
-    @GetUser() user: User,
-    @GetUser('email') userEmail: string,
-    @RawHeaders() rawHeaders: string[],
-    @Headers() headers: IncomingHttpHeaders,
-  ) {
-    return {
-      ok: true,
-      message: 'Hello world private',
-      headers,
-    };
-  }
-
-  @Get('private2')
-  @RoleProtected(ValidRoles.admin, ValidRoles.superUser)
-  @UseGuards(AuthGuard(), UserRoleGuard)
-  privateRoute2(@GetUser() user: User) {
-    return {
-      ok: true,
-      user,
-    };
-  }
-
-  @Get('private3')
-  @Auth(ValidRoles.admin)
-  privateRoute3(@GetUser() user: User) {
-    return {
-      ok: true,
-      user,
-    };
   }
 }

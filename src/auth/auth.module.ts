@@ -3,18 +3,24 @@ import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { User } from './entities/auth.entity';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
 import { LoggerModule } from '../logger/logger.module';
+import { OtpService } from './services/otp.service';
+import { RefreshTokenService } from './services/refresh-token.service';
+import { EmailService } from './services/email.service';
 
 @Module({
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [
+    AuthService,
+    JwtStrategy,
+    OtpService,
+    RefreshTokenService,
+    EmailService,
+  ],
   imports: [
     ConfigModule,
-    TypeOrmModule.forFeature([User]),
     PassportModule.register({
       defaultStrategy: 'jwt',
     }),
@@ -25,13 +31,13 @@ import { LoggerModule } from '../logger/logger.module';
         return {
           secret: configService.get('JWT_SECRET'),
           signOptions: {
-            expiresIn: '2h',
+            expiresIn: configService.get('ACCESS_TOKEN_EXPIRATION', '15m'),
           },
         };
       },
     }),
     LoggerModule,
   ],
-  exports: [AuthService, TypeOrmModule, JwtStrategy, PassportModule, JwtModule],
+  exports: [AuthService, JwtStrategy, PassportModule, JwtModule],
 })
 export class AuthModule {}
